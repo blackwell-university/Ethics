@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code of Ethics - Signature</title>
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0078D4; --secondary-color: #106EBE; --accent-color: #2B88D8;
+            --background-color: #F5F5F5; --text-color: #323130; --border-color: #EDEBE9;
+            --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.12); --gradient: linear-gradient(135deg, #0078D4, #106EBE);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--background-color) url('https://cdn.bitrix24.es/b15495391/landing/164/164ee2aa6aea49cb44d001c7da59a84c/beta-port-01_1x.jpg') no-repeat center center / cover;
+            background-attachment: fixed; color: var(--text-color); line-height: 1.4; min-height: 100vh;
+        }
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .form-card { background: white; border-radius: 8px; box-shadow: var(--shadow-lg); overflow: hidden; }
+        .form-header { background: var(--gradient); padding: 2rem; text-align: center; }
+        .form-header h1 { color: white; font-size: 2rem; font-weight: 600; }
+        .form-header p { color: rgba(255, 255, 255, 0.9); font-size: 1rem; }
+        .section { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); }
+        .section:last-child { border-bottom: none; }
+        .section h2 { color: var(--primary-color); font-size: 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.8rem; font-weight: 500; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color); }
+        input[type="text"] { width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 1rem; transition: all 0.2s; }
+        input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.15); outline: none; }
+        input:disabled { background-color: #f3f2f1; cursor: not-allowed; }
+        .submit-btn { background: var(--accent-color); color: white; width: 100%; padding: 1rem; font-size: 1.1rem; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .submit-btn:hover { background: var(--secondary-color); }
+        .iframe-container { position: relative; width: 100%; overflow: hidden; padding-top: 141.42%; border: 1px solid var(--border-color); border-radius: 4px;}
+        .responsive-iframe { position: absolute; top: 0; left: 0; bottom: 0; right: 0; width: 100%; height: 100%; border: none; }
+        .swal2-popup .swal2-html-container { margin: 1em 1.6em 0.3em; }
+        #signature-pad-container { display: flex; flex-direction: column; align-items: center; margin-top: 1rem; }
+        #signature-pad-swal { border: 1px solid var(--border-color); border-radius: 4px; width: 100%; max-width: 400px; height: 200px; cursor: crosshair; }
+        #clear-signature-btn { margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-card">
+            <div class="form-header">
+                <h1>Code of Ethics for Student Recruitment Personnel</h1>
+                <p>Please verify your identity to sign the document.</p>
+            </div>
+            
+            <div class="section">
+                <h2><i class="fa-solid fa-user-check"></i> 1. Select User</h2>
+                <label for="userInput">Type and select your name from the list:</label>
+                <!-- El input ahora empieza deshabilitado -->
+                <input type="text" id="userInput" list="userList" placeholder="Cargando personal..." autocomplete="off" disabled>
+                <datalist id="userList"></datalist>
+            </div>
+
+            <div class="section">
+                <h2><i class="fa-solid fa-file-lines"></i> 2. Document Preview</h2>
+                <div class="iframe-container">
+                    <iframe class="responsive-iframe" src="https://drive.google.com/file/d/1NuIowunHQXZPmhMkCls2GJxcUc7fKWuO/preview"></iframe>
+                </div>
+            </div>
+
+            <div class="section">
+                 <button type="button" class="submit-btn" onclick="startSignatureProcess()"><i class="fa-solid fa-pen-to-square"></i> Proceed to Signature</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJc24Q7URcsHyzbJ3qB0QVxOVe4hO2f-I_Bm_Au0wes7HO6dJ_VQHOEGPS-Y8Ggbr6/exec'; // <-- PEGA TU NUEVA URL AQUÍ
+
+        const userInput = document.getElementById('userInput');
+        const userList = document.getElementById('userList');
+        let signaturePad;
+
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${SCRIPT_URL}?action=getUsers`);
+                const names = await response.json();
+                names.forEach(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    userList.appendChild(option);
+                });
+                // =========== ¡LÓGICA DE CARGA! ===========
+                // Si todo va bien, habilitamos el input y cambiamos el texto.
+                userInput.disabled = false;
+                userInput.placeholder = 'Start typing your name...';
+                // =========================================
+            } catch (error) {
+                // Si hay un error, lo indicamos en el input.
+                userInput.placeholder = 'Error loading personnel list.';
+                Swal.fire('Connection Error', 'Could not load the list of personnel.', 'error');
+            }
+        });
+
+        function startSignatureProcess() {
+            const selectedUser = userInput.value;
+            const isValidUser = Array.from(userList.options).some(opt => opt.value === selectedUser);
+
+            if (!isValidUser) {
+                Swal.fire('User not selected', 'Please type and select a valid name from the list before proceeding.', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Identity Verification',
+                html: `
+                    <p>Please enter your password and sign below for <strong>${selectedUser}</strong>.</p>
+                    <input type="password" id="password-swal" class="swal2-input" placeholder="Password" required>
+                    <div id="signature-pad-container">
+                        <canvas id="signature-pad-swal"></canvas>
+                        <button type="button" id="clear-signature-btn" class="swal2-cancel swal2-styled" onclick="signaturePad.clear()">Clear</button>
+                    </div>
+                `,
+                confirmButtonText: 'Sign and Submit',
+                showCancelButton: true,
+                didOpen: () => {
+                    const canvas = document.getElementById('signature-pad-swal');
+                    signaturePad = new SignaturePad(canvas, { backgroundColor: 'rgb(255, 255, 255)' });
+                    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                    canvas.width = canvas.offsetWidth * ratio;
+                    canvas.height = canvas.offsetHeight * ratio;
+                    canvas.getContext("2d").scale(ratio, ratio);
+                    signaturePad.clear();
+                },
+                preConfirm: () => {
+                    const password = document.getElementById('password-swal').value;
+                    if (!password) { Swal.showValidationMessage('Password is required'); return false; }
+                    if (signaturePad.isEmpty()) { Swal.showValidationMessage('Signature is required'); return false; }
+                    return { password: password, signature: signaturePad.toDataURL('image/png') };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    submitData(selectedUser, result.value.password, result.value.signature);
+                }
+            });
+        }
+
+        async function submitData(name, password, signature) {
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Verifying credentials and generating document.',
+                allowOutsideClick: false, showConfirmButton: false,
+                willOpen: () => { Swal.showLoading(); }
+            });
+            const formData = { name, password, signature };
+            try {
+                const response = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(formData) });
+                const result = await response.json();
+                if (result.success && result.pdfUrl) {
+                    Swal.fire({
+                        title: 'Success!',
+                        html: `Your document has been generated successfully.<br><br>
+                               <a href="${result.pdfUrl}" target="_blank" class="submit-btn" style="text-decoration:none; display:inline-block; padding: 10px 20px;">Download Document (PDF)</a>`,
+                        icon: 'success',
+                        confirmButtonText: 'Close'
+                    }).then(() => { location.reload(); });
+                } else {
+                    Swal.fire('Error', result.error || 'An unknown error occurred.', 'error');
+                }
+            } catch (error) {
+                Swal.fire('Connection Error', 'Could not submit the form: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
